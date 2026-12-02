@@ -4,6 +4,9 @@ const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},remove(k){try{localStorage.removeItem(k)}catch{}}};
 let postureIssue='', lastValidHeading=null;
 let locationRequest=0, sensorStarting=false, sensorProbe=false;
+const locationHelp='위치 권한 다시 요청을 누르세요. 팝업이 뜨지 않으면 브라우저의 사이트 권한 설정에서 위치를 허용한 뒤 다시 시도하세요. iPhone Safari: 주소창의 페이지 메뉴 → 웹사이트 설정 → 위치 → 허용 또는 묻기.';
+const compassHelp='방향 센서 권한 다시 요청을 누르세요. 팝업이 뜨지 않으면 브라우저의 사이트 권한 설정에서 모션·방향 센서 권한을 확인하세요. 해당 설정이 없다면 사이트를 닫았다가 다시 열고 시도하세요.';
+function compassRetry(message=compassHelp){stopCompass(message);$('compass-start').textContent='방향 센서 권한 다시 요청';}
 let loc=null,obs=null,frozen=null,target=null,heading=null,raw=null,accuracy=null,source='',decl=null,sensorActive=false, sensorTimer=null, graphKey='', lastSensor=0;
 const fmt=new Intl.DateTimeFormat('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const clockFmt=new Intl.DateTimeFormat('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
@@ -13,7 +16,7 @@ const degree=n=>Number.isFinite(n)?`${n.toFixed(2)}°`:'—';
 function valid(l){return l&&Number.isFinite(l.lat)&&Number.isFinite(l.lon)&&Number.isFinite(l.height)&&Math.abs(l.lat)<=90&&Math.abs(l.lon)<=180&&l.height>=-500&&l.height<=9000;}
 function setLocation(l){if(!valid(l))return;loc=l;obs=observer(l);$('lat').value=l.lat.toFixed(6);$('lon').value=l.lon.toFixed(6);$('height').value=l.height; $('location-label').textContent=`${Math.abs(l.lat).toFixed(4)}° ${l.lat>=0?'N':'S'} · ${Math.abs(l.lon).toFixed(4)}° ${l.lon>=0?'E':'W'}`;if($('remember').checked)store.set('sirius-location',JSON.stringify(l)); graphKey='';update();}
 $('settings-toggle').onclick=()=>{const open=$('settings').hidden;$('settings').hidden=!open;$('settings-toggle').setAttribute('aria-expanded',String(open));};
-$('location-form').onsubmit=e=>{e.preventDefault();locationRequest++;$('locate').disabled=false;const l={lat:Number($('lat').value),lon:Number($('lon').value),height:Number($('height').value||0)};setLocation(l);$('notice').textContent='직접 입력한 위치입니다.';};
+$('location-form').onsubmit=e=>{e.preventDefault();locationRequest++;$('locate').disabled=false;const l={lat:Number($('lat').value),lon:Number($('lon').value),height:Number($('height').value||0)};setLocation(l);$('locate').textContent='현재 위치';$('notice').textContent='직접 입력한 위치입니다.';};
 $('remember').onchange=()=>{if($('remember').checked&&loc)store.set('sirius-location',JSON.stringify(loc));else store.remove('sirius-location');};
 $('clear-location').onclick=()=>{store.remove('sirius-location');$('remember').checked=false;$('notice').textContent='저장된 위치를 삭제했습니다. 현재 세션의 위치는 유지됩니다.';};
 $('refraction').onchange=()=>{graphKey='';update();};
@@ -28,11 +31,13 @@ function locate(auto=false){
     const l={lat:p.coords.latitude,lon:p.coords.longitude,height:p.coords.altitude==null?0:Math.round(p.coords.altitude)};
     if(!valid(l)){ $('notice').textContent='위치 데이터가 유효하지 않습니다. 직접 입력하세요.';return; }
     setLocation(l);
+    $('locate').textContent='현재 위치';
     $('notice').textContent=`위치 정확도 약 ${Math.round(p.coords.accuracy)}m · ${p.coords.altitude==null?'해발고도 0m 가정':'GPS 고도 사용(해발고도 근사)'}`;
   },e=>{
     if(request!==locationRequest)return;
     $('locate').disabled=false;
-    $('notice').textContent=(loc?'기존 위치 사용 중 · ':'')+(e.code===1?'위치 권한을 허용하거나 직접 입력하세요.':'현재 위치 확인 실패. 다시 시도하거나 직접 입력하세요.');
+    $('locate').textContent=e.code===1?'위치 권한 다시 요청':'현재 위치 다시 확인';
+    $('notice').textContent=(loc?'기존 위치 사용 중 · ':'')+(e.code===1?locationHelp:'현재 위치 확인 실패. 다시 시도하거나 직접 입력하세요.');
   },{enableHighAccuracy:false,timeout:12000,maximumAge:auto?60000:0});
 }
 $('locate').onclick=()=>locate();
@@ -63,7 +68,7 @@ async function startCompass(auto=false){
       try{
         const permission=await DeviceOrientationEvent.requestPermission(true);
         if(permission!=='granted'){
-          $('sensor-status').textContent='나침반을 켜려면 방향 센서 권한을 허용하세요.';
+          compassRetry();
           return;
         }
       }catch(e){
@@ -77,9 +82,9 @@ async function startCompass(auto=false){
     window.addEventListener('deviceorientationabsolute',onOrientation);
     $('compass-start').textContent=auto?'나침반 켜기':'나침반 끄기';
     $('sensor-status').textContent='센서 신호 대기 중…';
-    sensorTimer=setTimeout(()=>stopCompass(auto?'나침반 켜기를 눌러 방향 센서 권한을 확인하세요.':'절대 방향 센서 신호가 없습니다. HTTPS 및 기기 지원을 확인하세요.'),3000);
+    sensorTimer=setTimeout(()=>compassRetry(auto?'나침반을 사용하려면 방향 센서 권한을 요청하세요. '+compassHelp:'절대 방향 센서 신호를 받지 못했습니다. '+compassHelp),3000);
   }catch{
-    stopCompass('방향 센서 권한 또는 지원을 확인하세요.');
+    compassRetry();
   }finally{
     sensorStarting=false;
     $('compass-start').disabled=false;
