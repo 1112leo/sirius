@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta name="description" content="시리우스의 실시간 고도, 방위각과 관측 시각을 확인하세요.">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <title>Sirius</title>
+</head>
+
+<body>
+    <main>
+        <header>
+            <div>
+                <h1>Sirius<span class="star">✦</span></h1>
+                <p class="muted">α Canis Majoris</p>
+            </div><button id="locate" type="button">현재 위치</button>
+        </header>
+        <div class="location"><span id="location-label">관측 위치를 설정하세요</span><button class="plain" id="settings-toggle"
+                aria-expanded="false" aria-controls="settings">설정</button></div>
+        <p id="notice" role="status" class="muted small"></p>
+        <section id="settings" hidden>
+            <form id="location-form">
+                <div class="inputs"><label>위도<input id="lat" type="number" min="-90" max="90" step="any"
+                            required></label><label>경도<input id="lon" type="number" min="-180" max="180" step="any"
+                            required></label><label>해발고도 (m)<input id="height" type="number" min="-500" max="9000"
+                            step="any" value="0"></label></div><button type="submit">위치 적용</button>
+            </form><label class="check"><input type="checkbox" id="remember"> 이 기기에 위치 저장</label><label
+                class="check"><input type="checkbox" id="refraction" checked> 표준 대기 굴절 (고도 5° 이상)</label><button
+                class="plain" id="clear-location">저장된 위치 삭제</button>
+        </section>
+        <section class="readout">
+            <div class="row"><span class="eyebrow" id="mode">실시간</span><time id="clock">—</time></div>
+            <div class="metrics">
+                <div><span class="muted">방위각 · 진북 기준</span><output id="az">—</output>
+                    <p id="direction" class="muted">—</p>
+                </div>
+                <div><span class="muted">고도</span><output id="alt">—</output>
+                    <p id="visibility" class="muted">—</p>
+                </div>
+            </div>
+            <p id="sun-status" class="small muted">—</p>
+        </section>
+        <section class="compass-section">
+            <div class="row">
+                <h2>방향</h2><button id="compass-start">나침반 켜기</button>
+            </div>
+            <div id="compass" class="compass" aria-label="시리우스 방향 나침반"></div>
+            <p id="guidance" class="guide">진북이 위쪽인 천체 방위도</p>
+            <p id="sensor-status" class="small muted center">나침반을 켜고 기기를 수평으로 유지하세요.</p><label
+                class="check center"><input id="magnetic" type="checkbox" checked> 센서가 자북 기준인 경우 자기편각 보정</label>
+        </section>
+        <section>
+            <div class="row">
+                <h2>고도 변화</h2><span class="small muted">이전 6시간 · 이후 18시간</span>
+            </div>
+            <div id="graph" class="graph"></div>
+            <div class="events">
+                <div><span>다음 출현</span><strong id="rise">—</strong></div>
+                <div><span>다음 남중/상중</span><strong id="culm">—</strong><small id="max-alt"></small></div>
+                <div><span>다음 지평선 아래</span><strong id="set">—</strong></div>
+            </div>
+            <p class="small muted">출몰은 기하학적 지평선 기준입니다. 건물·지형·날씨는 반영하지 않습니다.</p>
+        </section>
+        <section>
+            <div class="row">
+                <h2>시간 이동</h2><button id="live">현재 시각</button>
+            </div><label class="date-label">기기 현지 시간<input id="time-input" type="datetime-local" step="60"></label>
+        </section>
+        <footer>시리우스 · 겉보기 등급 −1.46 · 거리 약 8.6광년<details>
+                <summary>계산 기준</summary>
+                <p>Astronomy Engine 2.1.19 · J2000 ICRS 근사 및 고유운동 · WMM2025 (2025–2029). 표준 대기 모델은 실측 기상 정보가 아니며, 센서 기준
+                    및 정확도는 기기별로 다릅니다. 고도 5° 미만에서는 굴절을 적용하지 않습니다. 시계와 위치의 정확도에도 영향을 받습니다.</p>
+                <p>Safari에서는 HTTPS 및 사용자 권한이 필요합니다. 기기를 수평·세로 방향으로 두세요. 다른 화면 방향에서는 나침반 안내를 중지합니다.</p>
+            </details>
+        </footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>

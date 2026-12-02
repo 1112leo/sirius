@@ -1,0 +1,1 @@
+{"name":"sirius","version":"0.1.0","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build && node scripts/offline.mjs","preview":"vite preview","test":"node --test"},"dependencies":{"astronomy-engine":"2.1.19","magvar":"2.2.0"},"devDependencies":{"vite":"^7.0.0"}}
